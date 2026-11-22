@@ -35,6 +35,8 @@ A self-hosted RSS aggregator that surfaces cybersecurity news relevant to K12 sc
 | Chalkbeat | Filtered |
 | Education Next | Filtered |
 | NYT – Education | Filtered |
+| K12 SIX – Cyber Insider | Yes |
+| K12 SIX – News | Yes |
 | EdTech IRL | Yes |
 | Zero Breach Zone (Podcast) | Yes |
 
