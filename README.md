@@ -26,6 +26,7 @@ A self-hosted RSS aggregator that surfaces cybersecurity news relevant to K12 sc
 | Bleeping Computer | Filtered |
 | Dark Reading | Filtered |
 | SecurityWeek | Filtered |
+| DysruptionHub | Filtered |
 | The 74 Million | Filtered |
 | EdSurge | Filtered |
 | eSchool News | Filtered |
