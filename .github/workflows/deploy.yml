@@ -4,7 +4,9 @@ on:
   push:
     branches: [claude/k12-security-news-aggregator-CZ9zy]
   schedule:
-    # Rebuild the article data every 30 minutes (GitHub may delay scheduled runs)
+    # Fallback only: GitHub runs this late (often hours). The on-time 30-minute
+    # trigger is the edtechirl-news-rebuild-cron Cloudflare Worker in worker/,
+    # which calls workflow_dispatch for all three news sites.
     - cron: '7,37 * * * *'
   workflow_dispatch:
     inputs:
@@ -50,7 +52,8 @@ jobs:
       # If the last commit is 25+ days old, push an empty commit to reset the clock.
       # Pushes made with GITHUB_TOKEN don't trigger another workflow run, so this can't loop.
       - name: Keepalive commit
-        if: github.event_name == 'schedule' || inputs.force_keepalive
+        # Runs on the GitHub schedule and on the rebuild Worker's workflow_dispatch calls
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         continue-on-error: true  # a failed push just retries on the next run
         run: |
           last=$(git log -1 --format=%ct)

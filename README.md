@@ -6,7 +6,7 @@ A self-hosted RSS aggregator that surfaces cybersecurity news relevant to K12 sc
 
 - Aggregates from 10 RSS sources including CISA, EdScoop, Bleeping Computer, Dark Reading, EdTechIRL, and Google News searches scoped to K12 and ransomware
 - Keyword filtering ensures general-purpose security feeds only surface education-relevant stories
-- Runs as a static site on Cloudflare Pages, rebuilt every 30 minutes by GitHub Actions — no server or database required
+- Runs as a static site on Cloudflare Pages, rebuilt every 30 minutes by GitHub Actions (started by a Cloudflare Worker cron) — no server or database required
 - Can also run as a Node/Express server in Docker, with an in-memory cache that refreshes every 15 minutes
 - Search, source filter, and sort controls in the UI
 - Quick-access tag cloud for common K12 threat topics (ransomware, FERPA, PowerSchool, etc.)
@@ -50,7 +50,8 @@ The frontend loads those two files and does search, filtering and paging in the 
 
 `.github/workflows/deploy.yml` runs the build and deploys `dist/` with Wrangler:
 
-- every 30 minutes on a schedule (GitHub may run scheduled jobs late)
+- every 30 minutes, started by the rebuild Worker (see below)
+- on GitHub's own schedule as a fallback (GitHub often runs these hours late)
 - on every push to `claude/k12-security-news-aggregator-CZ9zy`
 - by hand from the Actions tab ("Run workflow")
 
@@ -58,8 +59,23 @@ If fewer than 20 articles come back, or more than half the feeds fail, the build
 with an error and the deploy is skipped, so the last good version stays live.
 
 GitHub disables scheduled workflows in public repos after 60 days with no commits. To
-prevent that, the scheduled run pushes an empty "keepalive" commit when the last commit
-is 25 or more days old.
+prevent that, scheduled and Worker-started runs push an empty "keepalive" commit when the
+last commit is 25 or more days old.
+
+### Rebuild timer (Cloudflare Worker)
+
+GitHub's `schedule:` trigger is best-effort and was running every 6-9 hours. The
+`edtechirl-news-rebuild-cron` Worker (`worker/rebuild-cron.js`) runs on a `*/30` Cloudflare
+cron and calls `workflow_dispatch` on the deploy workflow of all three EdTech IRL news
+sites (this repo, `hied-news`, `ressec-news`). The code lives only in this repo.
+
+- Deploy or update: `CLOUDFLARE_API_TOKEN=... ./worker/deploy.sh` (needs Workers Scripts: Edit)
+- Rotate the GitHub token: add `GITHUB_TOKEN=...` to the same command. It's a fine-grained
+  PAT for the three repos with Actions: read & write
+- Add or remove a site: edit `TARGETS` in `worker/deploy.sh` and redeploy
+- If one site's dispatch fails (e.g. the PAT expired), the cron run shows as failed in the
+  Cloudflare dashboard under Workers → edtechirl-news-rebuild-cron, and the sites fall back to
+  GitHub's slow schedule
 
 **One-time setup:**
 
@@ -135,5 +151,5 @@ This site is one of three EdTech IRL news feeds: [K12 Cyber Watch](https://news.
 - Node.js 20 / Express
 - [rss-parser](https://github.com/rbren/rss-parser)
 - Vanilla JS frontend (no framework)
-- Cloudflare Pages (static build) + GitHub Actions (schedule)
+- Cloudflare Pages (static build) + GitHub Actions, started by a Cloudflare Worker cron
 - Docker multi-stage build (builder + runtime, non-root user)
