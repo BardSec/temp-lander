@@ -4,8 +4,8 @@ A self-hosted RSS aggregator that surfaces cybersecurity news relevant to K12 sc
 
 ## Features
 
-- Aggregates from 10 RSS sources including CISA, EdScoop, Bleeping Computer, Dark Reading, EdTechIRL, and Google News searches scoped to K12 and ransomware
-- Keyword filtering ensures general-purpose security feeds only surface education-relevant stories
+- Aggregates 25 sources: K12 security outlets, general security and education outlets, and Google News searches for K12 cyber incidents
+- Whole-word keyword filters keep general security feeds to K12 stories and education outlets to cybersecurity stories
 - Runs as a static site on Cloudflare Pages, rebuilt every 30 minutes by GitHub Actions (started by a Cloudflare Worker cron) — no server or database required
 - Can also run as a Node/Express server in Docker, with an in-memory cache that refreshes every 15 minutes
 - Search, source filter, and sort controls in the UI
@@ -14,33 +14,23 @@ A self-hosted RSS aggregator that surfaces cybersecurity news relevant to K12 sc
 
 ## Sources
 
-| Source | Always included |
-|---|---|
-| Google News – K12 Cybersecurity | Yes |
-| Google News – School Ransomware | Yes |
-| CISA Advisories | Filtered |
-| EdScoop | Filtered |
-| StateScoop | Filtered |
-| The Hacker News | Filtered |
-| Cybersecurity Dive | Filtered |
-| Bleeping Computer | Filtered |
-| Dark Reading | Filtered |
-| SecurityWeek | Filtered |
-| DysruptionHub | Filtered |
-| The 74 Million | Filtered |
-| EdSurge | Filtered |
-| eSchool News | Filtered |
-| K12 Dive | Filtered |
-| The Independent – Education | Filtered |
-| Chalkbeat | Filtered |
-| Education Next | Filtered |
-| NYT – Education | Filtered |
-| K12 SIX – Cyber Insider | Yes |
-| K12 SIX – News | Yes |
-| EdTech IRL | Yes |
-| Zero Breach Zone (Podcast) | Yes |
+| Group | Sources | Filter |
+|---|---|---|
+| Google News searches | K-12 cybersecurity | Cyber |
+| | School ransomware | K12 |
+| | School cyberattacks, school data breaches | Both |
+| General security / public sector | CISA Advisories, The Hacker News, Cybersecurity Dive, Bleeping Computer, Dark Reading, SecurityWeek, DysruptionHub | K12 |
+| | EdScoop, StateScoop (mixed K-12 / higher-ed / government) | Both |
+| Education outlets | The 74 Million, EdSurge, eSchool News, K-12 Dive, The Independent, Chalkbeat, Education Next, NYT Education | Cyber |
+| K12 security outlets | K12 SIX Cyber Insider, K12 SIX News | None |
+| Our own content | EdTech IRL, Zero Breach Zone (podcast) | None, and exempt from the age cutoff |
 
-"Filtered" sources are checked against a keyword list (school, district, student, FERPA, COPPA, edtech, etc.) before inclusion.
+Filters (`lib/aggregator.js`):
+- **Cyber:** the headline or the first 400 characters of the summary must contain a cybersecurity term.
+- **K12:** the headline or lead must contain a K12 term (school, district, student, K-12, ISD, LAUSD-style district acronyms…). Stories whose headline names a university or college but no school are dropped; those belong on HiEd Security News.
+- **Both:** K12 and Cyber.
+
+Matching is on whole words, so "nist" no longer matches "administration". Google News results are checked against the headline alone, with the " - Publisher" suffix removed, because Google matches query words anywhere on the page. Law-firm solicitations ("Attorneys Investigate…", claim sites) are dropped from every source. Articles older than `MAX_AGE_DAYS` (default 365) are dropped, and the same story arriving from several feeds is deduplicated by headline.
 
 ## Deploying to Cloudflare Pages
 
